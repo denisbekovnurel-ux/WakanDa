@@ -207,7 +207,11 @@ export function StatsPage() {
       </div>
       <div className="stats-month-chart" role="img" aria-label={t('Доля выполненных привычек по дням: {month}', { month: monthLabel })}>
         {monthDays.map((day) => (
-          <div className="stats-month-col" key={day.key} title={`${day.key}: ${day.percent === null ? t('без привычек') : `${Math.round(day.percent * 100)}%`}`}>
+          <div
+            className={`stats-month-col${day.date.getDate() === 1 || day.date.getDate() % 5 === 0 ? ' is-tick' : ''}`}
+            key={day.key}
+            title={`${day.key}: ${day.percent === null ? t('без привычек') : `${Math.round(day.percent * 100)}%`}`}
+          >
             <span className="stats-month-bar" style={{ height: day.percent === null ? '4px' : `${Math.max(6, day.percent * 100)}%` }} data-empty={day.percent === null} />
             <small>{day.date.getDate()}</small>
           </div>
