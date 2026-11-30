@@ -103,6 +103,8 @@ export interface Badge {
   description: string;
   unlocked: boolean;
   progress: string;
+  /** Ранг награды: bronze | silver | gold | platinum | myth. */
+  rank: string;
 }
 
 export interface HabitStats {
