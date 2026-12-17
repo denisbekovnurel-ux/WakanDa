@@ -372,7 +372,7 @@ export function isReminderListCommand(text: unknown): boolean {
   return typeof text === 'string' && /^\/reminders(?:@[A-Za-z0-9_]+)?\s*$/i.test(text.trim());
 }
 
-/** Локальная дата и время напоминания для сообщения в Telegram. */
+/** Локальная дата и время напоминания для сообщения. */
 export function formatReminderLocalDate(dueAt: string | Date, offsetMinutes: number): string {
   const local = new Date(new Date(dueAt).getTime() + offsetMinutes * 60_000);
   return `${pad2(local.getUTCDate())}.${pad2(local.getUTCMonth() + 1)}.${local.getUTCFullYear()} в ${pad2(local.getUTCHours())}:${pad2(local.getUTCMinutes())}`;

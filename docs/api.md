@@ -26,7 +26,7 @@
 | `auth` | `/api/auth/*` | Вход, сессии, смена пароля, админ-действия |
 | `state` | `/api/state*` | Состояние, ревизии, снимки, откат |
 | `push` | `/api/push/*` | VAPID-ключ, подписки, тестовое уведомление |
-| `telegram` | `/api/telegram/*` | Привязка, тест, webhook |
+
 | `reminders` | `/api/reminders*` | Напоминания на дату |
 | `client-errors` | `/api/client-errors` | Отчёты об ошибках фронтенда (лимитированы) |
 
@@ -40,4 +40,4 @@
 [docs/observability.md](observability.md).
 
 Лимиты частоты запросов описаны в [docs/security.md](security.md#ограничение-частоты).
-Web Push и Telegram описаны в [docs/telegram.md](telegram.md).
+Web Push описан в разделе уведомлений сервера.

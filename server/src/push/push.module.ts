@@ -3,10 +3,9 @@ import { PushController } from './push.controller';
 import { PushService } from './push.service';
 import { AuthModule } from '../auth/auth.module';
 import { RemindersModule } from '../reminders/reminders.module';
-import { TelegramModule } from '../telegram/telegram.module';
 
 @Module({
-  imports: [AuthModule, TelegramModule, RemindersModule],
+  imports: [AuthModule, RemindersModule],
   controllers: [PushController],
   providers: [PushService],
   exports: [PushService],

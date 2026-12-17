@@ -9,12 +9,11 @@ import { useAmbience } from './hooks/useAmbience';
 import { useScrollReveal } from './hooks/useScrollReveal';
 import { useAppStore } from './store/AppStore';
 import { selectActiveHabits } from './store/selectors';
-import { useReminders } from './hooks/useReminders';
+import { playReminderSound, useReminders } from './hooks/useReminders';
 import { pluralize } from './utils/pluralize';
 import { isPaused, STATUS } from './utils/calc';
 import { TIMINGS } from './config/timings';
 import { BackupControls } from './components/BackupControls';
-import { TelegramPanel } from './components/TelegramPanel';
 import { RemindersPanel } from './components/RemindersPanel';
 import { StateHistory } from './components/StateHistory';
 import { SyncConflictDialog } from './components/SyncConflictDialog';
@@ -185,6 +184,7 @@ function App() {
   }
 
   async function sendTestNotification() {
+    void playReminderSound();
     if (!token) return;
     try {
       const result = await sendTestPush(token);
@@ -272,7 +272,7 @@ function App() {
                   </section>
                   <section className="section-card home-focus"><p className="eyebrow">{t('НЕ ЖДИ ИДЕАЛЬНОГО МОМЕНТА')}</p><h2>{t('Выбери дело.')}<br /><span>{t('Доведи до конца.')}</span></h2><p className="section-description">{t('Характер крепнет не от обещаний, а от выполненных решений.')}</p><Link className="button button--red" to="/oneoff">{t('К списку задач')} <span aria-hidden="true">→</span></Link></section>
                 </div>
-                <section className="section-card settings-panel" data-reveal><div><p className="eyebrow">{t('СОХРАНИ СВОЙ ПРОГРЕСС')}</p><h2>{t('Инструменты и напоминания')}</h2><p className="section-description">{t('Напоминания приходят до трёх раз в день — выбери удобное время. С включёнными push-уведомлениями сервер пришлёт их, даже когда вкладка закрыта.')}</p></div><div className="reminder-controls">{reminderTimes.map((time, index) => <label key={index}>{t('Время {n}', { n: index + 1 })}<input type="time" value={time} onChange={(event) => actions.setReminderTime(index, event.target.value)} /></label>)}<button className="button button--red" type="button" onClick={toggleReminders}>{reminderEnabled ? t('Отключить напоминания') : t('Включить напоминание')}</button>{reminderEnabled && <button className="button button--light" type="button" onClick={sendTestNotification}>{t('Проверить уведомление')}</button>}</div><TelegramPanel /><RemindersPanel /><BackupControls /><StateHistory /></section>
+                <section className="section-card settings-panel" data-reveal><div><p className="eyebrow">{t('СОХРАНИ СВОЙ ПРОГРЕСС')}</p><h2>{t('Инструменты и напоминания')}</h2><p className="section-description">{t('Напоминания приходят до трёх раз в день — выбери удобное время. С включёнными push-уведомлениями сервер пришлёт их, даже когда вкладка закрыта.')}</p></div><div className="reminder-controls">{reminderTimes.map((time, index) => <label key={index}>{t('Время {n}', { n: index + 1 })}<input type="time" value={time} onChange={(event) => actions.setReminderTime(index, event.target.value)} /></label>)}<button className="button button--red" type="button" onClick={toggleReminders}>{reminderEnabled ? t('Отключить напоминания') : t('Включить напоминание')}</button>{reminderEnabled && <button className="button button--light" type="button" onClick={sendTestNotification}>{t('Проверить уведомление')}</button>}</div><RemindersPanel /><BackupControls /><StateHistory /></section>
                 <section className="section-card install-card" data-reveal><InstallPanel /></section>
               </>
             )} />

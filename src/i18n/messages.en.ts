@@ -705,35 +705,6 @@ export const EN: Record<string, string> = {
   'Некорректный номер снимка': 'Invalid snapshot number',
   'Снимок не найден': 'Snapshot not found',
 
-  // Telegram
-  'Подключить Telegram': 'Connect Telegram',
-  'Telegram подключён': 'Telegram connected',
-  'Открыть чат и нажать Start': 'Open the chat and press Start',
-  'Код привязки': 'Link code',
-  'Отключить Telegram': 'Disconnect Telegram',
-  'Проверить сообщение': 'Send a test message',
-  'Напоминания можно получать в Telegram — тогда не нужно устанавливать приложение и разрешать уведомления браузера.':
-    'You can get reminders in Telegram instead — no need to install the app or allow browser notifications.',
-  'Сервер пока не получает ответы бота. Привязка заработает после настройки вебхука или опроса Telegram.':
-    'The server is not receiving bot messages yet. Linking works once the webhook or Telegram polling is configured.',
-  'Ссылка устарела. Создайте новую.': 'The link has expired. Create a new one.',
-  'Telegram подключён — напоминания будут приходить в чат.': 'Telegram connected — reminders will arrive in the chat.',
-  'Проверь Telegram — туда ушло тестовое сообщение.': 'Check Telegram — a test message was sent there.',
-  'Отключить Telegram?': 'Disconnect Telegram?',
-  'Напоминания перестанут приходить в чат. Подключить можно снова в любой момент.':
-    'Reminders will stop arriving in the chat. You can reconnect at any time.',
-  'Telegram отключён.': 'Telegram disconnected.',
-  'Не удалось получить состояние Telegram': 'Could not load the Telegram status',
-  'Не удалось получить ссылку для подключения': 'Could not get the link for connecting',
-  'Не удалось отправить тестовое сообщение': 'Could not send the test message',
-  'Не удалось отключить Telegram': 'Could not disconnect Telegram',
-  'Telegram-уведомления доступны после одобрения администратором': 'Telegram notifications are available after the administrator approves you',
-  'Telegram-бот не настроен на сервере': 'The Telegram bot is not configured on the server',
-  'Сначала подключи Telegram': 'Connect Telegram first',
-  'Не удалось отправить сообщение в Telegram': 'Could not send the message to Telegram',
-  'Telegram webhook не настроен': 'The Telegram webhook is not configured',
-  'Неверный секрет Telegram webhook': 'Invalid Telegram webhook secret',
-
   // Reminders
   'ТОЧНАЯ ДАТА И ВРЕМЯ': 'EXACT DATE AND TIME',
   'Мои напоминания': 'My reminders',
@@ -749,8 +720,8 @@ export const EN: Record<string, string> = {
   'Это время уже прошло — выбери будущее.': 'That time has already passed — choose a future one.',
   'Время напоминания уже прошло — выбери будущее.': 'The reminder time has already passed — choose a future one.',
   'WakanDa — напоминание о задаче': 'WakanDa — task reminder',
-  'Добавь напоминание на конкретную дату. В Telegram можно написать: «Напомни мне позвонить маме 01.10 в 21:00».':
-    'Add a reminder for a specific date. In Telegram you can write: “Remind me to call mom on 01.10 at 21:00”.',
+  'Добавь напоминание на конкретную дату и время — оно придёт push-уведомлением со звуком.':
+    'Add a reminder for a specific date and time — it will arrive as a push notification with sound.',
   'Что напомнить': 'What to remind about',
   'Например: позвонить маме': 'For example: call mom',
   'Дата': 'Date',

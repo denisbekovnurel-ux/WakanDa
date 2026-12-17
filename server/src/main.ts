@@ -84,7 +84,7 @@ function setupSwagger(app: NestExpressApplication) {
   });
   const config = new DocumentBuilder()
     .setTitle('WakanDa API')
-    .setDescription('Привычки, разовые задачи, напоминания, Telegram и Web Push.')
+    .setDescription('Привычки, разовые задачи, напоминания и Web Push.')
     .setVersion('1.0')
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'opaque' }, 'bearer')
     .build();

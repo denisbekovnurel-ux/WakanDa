@@ -12,7 +12,6 @@ import webpush from 'web-push';
 import { DatabaseService } from '../database/database.service';
 import { SettingsService } from '../database/settings.service';
 import { RemindersService } from '../reminders/reminders.service';
-import { TelegramService } from '../telegram/telegram.service';
 import {
   dailyReminderBody,
   dueOneOffReminders,
@@ -74,9 +73,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     @Inject(DatabaseService) database: DatabaseService,
-    // Telegram и напоминания необязательны: PushService остаётся работоспособным
-    // и в тестах, и в конфигурации без Telegram-бота.
-    @Optional() @Inject(TelegramService) private readonly telegram: TelegramService | null = null,
+    // Напоминания необязательны: PushService остаётся работоспособным и в тестах.
     @Optional() @Inject(RemindersService) private readonly reminders: RemindersService | null = null,
     @Optional() @Inject(SettingsService) settings?: SettingsService | null,
   ) {
@@ -122,11 +119,10 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     return this.ready ? this.vapidPublic : '';
   }
 
-  /** Диагностика планировщика для /api/health: без секретов и chat_id. */
+  /** Диагностика планировщика для /api/health: без секретов. */
   schedulerStatus() {
     return {
       pushReady: this.ready,
-      telegramReady: Boolean(this.telegram?.configured),
       running: this.remindersRunning,
       lastRunAt: this.lastRunAt,
       lastSuccessAt: this.lastSuccessAt,
@@ -335,14 +331,12 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
   // ─── Планировщик напоминаний ───
 
   private async runReminders() {
-    const telegramReady = Boolean(this.telegram?.configured);
-    // Напоминания нужны и пользователям без Web Push, если у них подключён Telegram.
-    if ((!this.ready && !telegramReady) || this.remindersRunning) return;
+    if (!this.ready || this.remindersRunning) return;
     this.remindersRunning = true;
     this.lastRunAt = new Date().toISOString();
     try {
-      await this.runCustomReminders(telegramReady);
-      await this.runStateReminders(telegramReady);
+      await this.runCustomReminders();
+      await this.runStateReminders();
       this.lastSuccessAt = new Date().toISOString();
       this.lastError = null;
     } catch (error) {
@@ -353,47 +347,34 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Напоминания пользователя на конкретную дату и время (в том числе из Telegram). */
-  private async runCustomReminders(telegramReady: boolean) {
+  /** Напоминания пользователя на конкретную дату и время. */
+  private async runCustomReminders() {
     if (!this.reminders) return;
     const now = new Date();
     const due = this.reminders.due(now);
     for (const reminder of due) {
-      const pushResult = this.ready
-        ? await this.sendToUser(reminder.userId, {
-            title: 'WakanDa — напоминание',
-            body: reminder.text,
-            url: '/',
-          })
-        : { sent: 0, removed: 0, failed: 0 };
-      const telegramSent = telegramReady
-        ? await this.telegram!.sendToUser(reminder.userId, `WakanDa — напоминание\n${reminder.text}`, {
-            inline_keyboard: [
-              [{ text: '⏰ Отложить на 10 минут', callback_data: `rem:snooze:${reminder.id}` }],
-            ],
-          })
-        : false;
-      // Отмечаем отправленным только после успешной доставки хотя бы в один
-      // канал: при сбое сети следующий тик повторит попытку.
-      if (pushResult.sent > 0 || telegramSent) this.reminders.markSent(reminder.id, now);
+      const pushResult = await this.sendToUser(reminder.userId, {
+        title: 'WakanDa — напоминание',
+        body: reminder.text,
+        url: '/',
+      });
+      // Отмечаем отправленным только после успешной доставки: при сбое сети
+      // следующий тик повторит попытку.
+      if (pushResult.sent > 0) this.reminders.markSent(reminder.id, now);
     }
     this.reminders.prune(now);
   }
 
   /** Ежедневные напоминания (до трёх раз в день) и напоминания о разовых задачах. */
-  private async runStateReminders(telegramReady: boolean) {
+  private async runStateReminders() {
     const rows = this.db
       .prepare(
         `SELECT u.id AS user_id, us.data AS data,
-           (SELECT timezone_offset FROM push_subscriptions WHERE user_id = u.id ORDER BY id DESC LIMIT 1) AS tz,
-           (SELECT timezone_offset FROM telegram_links WHERE user_id = u.id) AS tg_tz
+           (SELECT timezone_offset FROM push_subscriptions WHERE user_id = u.id ORDER BY id DESC LIMIT 1) AS tz
          FROM users u
          JOIN user_state us ON us.user_id = u.id
          WHERE u.status = 'approved'
-           AND (
-             EXISTS (SELECT 1 FROM push_subscriptions WHERE user_id = u.id)
-             OR EXISTS (SELECT 1 FROM telegram_links WHERE user_id = u.id)
-           )`,
+           AND EXISTS (SELECT 1 FROM push_subscriptions WHERE user_id = u.id)`,
       )
       .all() as ReminderRow[];
     if (!rows.length) return;
@@ -405,42 +386,30 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       } catch {
         continue;
       }
-      // Push-подписка знает актуальное смещение точнее, чем сохранённое
-      // при привязке Telegram; для Telegram-only берём его значение.
-      const offset = normalizeTimezoneOffset(row.tz ?? row.tg_tz ?? 0);
+      const offset = normalizeTimezoneOffset(row.tz ?? 0);
       for (const slot of dueReminderSlots(state as ReminderSettings, now, offset)) {
         if (this.reminderAlreadySent(row.user_id, slot.dateKey, slot.time)) continue;
         const body = dailyReminderBody(state, slot.dateKey);
-        const pushResult = this.ready
-          ? await this.sendToUser(row.user_id, {
-              title: 'WakanDa — время свериться',
-              body,
-              url: '/daily',
-            })
-          : { sent: 0, removed: 0, failed: 0 };
-        const telegramSent = telegramReady
-          ? await this.telegram!.sendToUser(row.user_id, `WakanDa — время свериться. ${body}`)
-          : false;
+        const pushResult = await this.sendToUser(row.user_id, {
+          title: 'WakanDa — время свериться',
+          body,
+          url: '/daily',
+        });
         // Если не ушло ни одно уведомление (сеть/сервис), не считаем слот
         // закрытым: следующий тик попробует снова в пределах grace-окна.
-        if (pushResult.sent > 0 || telegramSent) {
+        if (pushResult.sent > 0) {
           this.markReminderSent(row.user_id, slot.dateKey, slot.time, now);
         }
       }
 
       for (const due of dueOneOffReminders(state, now, offset)) {
         if (this.reminderAlreadySent(row.user_id, due.dateKey, due.slot)) continue;
-        const pushResult = this.ready
-          ? await this.sendToUser(row.user_id, {
-              title: 'WakanDa — напоминание о задаче',
-              body: due.title,
-              url: '/oneoff',
-            })
-          : { sent: 0, removed: 0, failed: 0 };
-        const telegramSent = telegramReady
-          ? await this.telegram!.sendToUser(row.user_id, `WakanDa — напоминание о задаче\n${due.title}`)
-          : false;
-        if (pushResult.sent > 0 || telegramSent) {
+        const pushResult = await this.sendToUser(row.user_id, {
+          title: 'WakanDa — напоминание о задаче',
+          body: due.title,
+          url: '/oneoff',
+        });
+        if (pushResult.sent > 0) {
           this.markReminderSent(row.user_id, due.dateKey, due.slot, now);
         }
       }

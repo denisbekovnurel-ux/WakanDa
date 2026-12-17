@@ -35,28 +35,65 @@ async function getActiveServiceWorker(): Promise<ServiceWorkerRegistration | nul
   return navigator.serviceWorker.ready;
 }
 
-async function hasPushSubscription(): Promise<boolean> {
+let audioContext: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioContext || audioContext.state === 'closed') audioContext = new Ctx();
+  return audioContext;
+}
+
+/** Короткий мягкий сигнал. Вызывается из пользовательских сценариев/таймера вкладки. */
+export async function playReminderSound(): Promise<void> {
   try {
-    const registration = await getActiveServiceWorker();
-    return Boolean(registration?.pushManager && (await registration.pushManager.getSubscription()));
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') await ctx.resume();
+    const start = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99]; // C5-E5-G5, дружелюбный аккорд
+    notes.forEach((freq, index) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const at = start + index * 0.12;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.12, at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.32);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(at);
+      osc.stop(at + 0.34);
+    });
   } catch {
-    // не смогли проверить — лучше показать локальное уведомление, чем промолчать
-    return false;
+    // Звук не критичен: уведомление всё равно показываем.
   }
 }
 
 async function showLocalReminder(message: string, title = translate('WakanDa — время свериться')): Promise<boolean> {
+  void playReminderSound();
   try {
     const registration = await getActiveServiceWorker();
     if (registration) {
-      await registration.showNotification(title, { body: message, icon: '/icons/icon.svg' });
+      const options: NotificationOptions & { renotify?: boolean; vibrate?: number[] } = {
+        body: message,
+        icon: '/icons/icon.svg',
+        badge: '/icons/icon.svg',
+        tag: `wakanda-local-${title}`,
+        renotify: true,
+        silent: false,
+        vibrate: [200, 100, 200, 100, 300],
+      };
+      await registration.showNotification(title, options);
     } else {
-      new Notification(title, { body: message });
+      new Notification(title, { body: message, icon: '/icons/icon.svg', silent: false });
     }
     return true;
   } catch {
     try {
-      new Notification(title, { body: message });
+      new Notification(title, { body: message, icon: '/icons/icon.svg', silent: false });
       return true;
     } catch {
       // уведомление не показали — фиксируем успех только после реальной отправки
@@ -112,7 +149,8 @@ export function useReminders({ enabled, reminderTimes, oneOffTasks, pendingHabit
 
     async function checkReminder() {
       if (pendingHabits === 0 || !('Notification' in window) || Notification.permission !== 'granted') return;
-      // Фоновая вкладка не должна дёргать уведомление в момент возврата.
+      // Когда вкладка скрыта, не показываем сразу; при возврате сработают
+      // visibilitychange/focus, а grace-окно позволит догнать пропущенный слот.
       if (document.visibilityState === 'hidden') return;
       const now = new Date();
       // Проверяем каждый слот отдельно. Напоминание, которое уже ушло, не
@@ -127,9 +165,9 @@ export function useReminders({ enabled, reminderTimes, oneOffTasks, pendingHabit
       });
       if (!due.length) return;
 
-      // Если активен серверный push, напоминания уже уйдут с бэкенда (даже при
-      // закрытой вкладке) — локальные только дублировали бы их.
-      if (await hasPushSubscription()) return;
+      // Локальное напоминание оставляем как подстраховку даже при наличии push:
+      // на Render free сервер может спать и не отправить push вовремя.
+      // localStorage-ключ не даёт показать один и тот же слот дважды.
 
       const message = translate('Осталось отметить {count} {unit}.', {
         count: pendingHabits,
@@ -161,8 +199,8 @@ export function useReminders({ enabled, reminderTimes, oneOffTasks, pendingHabit
 
     async function checkOneOff() {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      // ??????? ??????: ??? ???????? ? ?????????? ???????? ???? ? grace-????.
       if (document.visibilityState === 'hidden') return;
-      if (await hasPushSubscription()) return;
       const now = Date.now();
       for (const task of scheduled) {
         const at = task.reminderAt ? Date.parse(task.reminderAt) : Number.NaN;

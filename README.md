@@ -7,7 +7,7 @@
 
 - **Frontend:** React 19, TypeScript, Vite, PWA (service worker).
 - **Backend:** NestJS, SQLite, pino.
-- **Уведомления:** Web Push и Telegram Bot API.
+- **Уведомления:** Web Push.
 - **Деплой:** один Docker-образ, self-hosted, без платной инфраструктуры.
 
 ## Скриншоты
@@ -30,7 +30,6 @@
 - Карточка прогресса — готовый PNG для публикации.
 - Регистрация, одобрение администратором, админ-панель, смена пароля и «выйти везде».
 - Web Push до трёх раз в день и напоминания о разовых задачах.
-- Telegram-бот: те же напоминания, сводка `/today`, задачи, отложить на 10 минут.
 - Серверные снимки состояния (до 40) с откатом; оффлайн-правки не теряются.
 
 ## Быстрый старт
@@ -55,7 +54,6 @@ npm run dev
 - [Деплой, переменные, HTTPS, PWA и бэкапы](docs/deployment.md)
 - [Публичный деплой на Oracle Always Free + HTTPS](docs/oracle.md)
 - [Render free без карты (только для демо)](docs/render.md)
-- [Telegram-бот и формат напоминаний](docs/telegram.md)
 - [API и Swagger](docs/api.md)
 - [Безопасность и хранение токена](docs/security.md)
 - [Логи и наблюдаемость](docs/observability.md)

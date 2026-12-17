@@ -41,14 +41,3 @@ HTTPS уже есть, поэтому Chrome на ноутбуке/Android по�
 эфемерный диск очищается, поэтому тестовые пользователи и их данные пропадут.
 Если нужны постоянные данные — Oracle Always Free с диском и Caddy.
 
-## Telegram
-
-Добавь в Render → сервис `wakanda` → Environment переменные:
-
-```text
-WAKANDA_TELEGRAM_BOT_TOKEN=<токен от @BotFather>
-WAKANDA_TELEGRAM_WEBHOOK_URL=https://wakanda-xxxx.onrender.com/api/telegram/webhook
-WAKANDA_TELEGRAM_WEBHOOK_SECRET=<длинная случайная строка>
-```
-
-После сохранения Render перезапустит сервис. Подробности — [telegram.md](telegram.md).

@@ -28,8 +28,8 @@ function sortReminders(items: Reminder[]): Reminder[] {
 }
 
 /**
- * Напоминания на конкретную дату и время. Их можно создавать здесь или прямо
- * в Telegram — бот и сайт работают с одним списком на сервере.
+ * Напоминания на конкретную дату и время. Они сохраняются на сервере и
+ * синхронизируются между устройствами.
  */
 export function RemindersPanel() {
   const { token } = useAuth();
@@ -118,7 +118,7 @@ export function RemindersPanel() {
         <span className="reminders-count">{t('Активных: {count}', { count: reminders.length })}</span>
       </div>
       <p className="reminders-hint">
-        {t('Добавь напоминание на конкретную дату. В Telegram можно написать: «Напомни мне позвонить маме 01.10 в 21:00».')}
+        {t('Добавь напоминание на конкретную дату и время — оно придёт push-уведомлением со звуком.')}
       </p>
       <form className="reminder-form" onSubmit={submit}>
         <label className="reminder-form-text">

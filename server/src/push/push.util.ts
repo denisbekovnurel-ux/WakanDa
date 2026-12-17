@@ -158,7 +158,7 @@ export function countActiveOneOff(state: ReminderState | null | undefined): numb
   return (state?.oneOffTasks || []).filter((task) => !task.done).length;
 }
 
-/** Текст ежедневного напоминания: он же уходит в Telegram. */
+/** Текст ежедневного напоминания: для push-уведомления. */
 export function dailyReminderBody(state: ReminderState | null | undefined, dateKey: string): string {
   const pendingHabits = countPendingHabits(state, dateKey);
   const oneOff = countActiveOneOff(state);
