@@ -13,7 +13,7 @@ Browser / PWA
   ├─ React + Vite + TypeScript
   │   ├─ Shell/Topbar — навигация, тема, язык, меню аккаунта
   │   ├─ Pages — главная, месяц, разовые задачи, статистика, админка
-  │   └─ API clients — auth/state/push/telegram/reminders
+  │   └─ API clients — auth/state/push/reminders
   │
   └─ HTTPS
       │
@@ -21,7 +21,6 @@ NestJS API
   ├─ AuthModule — пользователи, сессии, admin, rate-limit
   ├─ StateModule — состояние пользователя, ревизии, снимки, откат
   ├─ PushModule — Web Push подписки + планировщик напоминаний
-  ├─ TelegramModule — привязка чата, webhook/long polling, команды бота
   ├─ RemindersModule — пользовательские напоминания и snooze
   └─ DatabaseModule — SQLite, миграции, SettingsService
 ```
@@ -51,8 +50,7 @@ NestJS API
 - `StateService` — владелец состояния пользователя, ревизий, снэпшотов и отката.
 - `PushService` — владелец Web Push подписок и ежедневных напоминаний.
   Чистая логика слотов и дедупликации живёт в `push.util.ts`.
-- `TelegramService` — владелец привязки чата, webhook/long polling, команд и
-  защиты от повторной обработки `update_id`.
+
 - `RemindersService` — владелец пользовательских напоминаний. Парсер
   естественного языка вынесен в `reminders.util.ts`, чтобы его можно было
   тестировать без БД и Nest.
@@ -78,16 +76,12 @@ Client store → PUT /api/state { state, baseRevision }
 
 ```text
 Scheduler (1 раз/мин) → PushService.runReminders()
-  ├─ custom reminders: RemindersService.due() → Web Push / Telegram
+  ├─ custom reminders: RemindersService.due() → Web Push
   ├─ daily reminders: StateService + push.util.dueReminderSlots()
   └─ one-off reminders: StateService + dueOneOffReminders()
         ↓
   push_log (user_id, date_key, slot) — защита от дублей
 ```
-
-Telegram-обновления обрабатываются ровно один раз: `update_id` сохраняется в
-`settings` через `SettingsService`, а параллельные повторы отсекаются
-множеством обрабатываемых update.
 
 ### Миграции
 
@@ -160,9 +154,9 @@ src/pwa/PwaInstallProvider   → beforeinstallprompt / appinstalled, один н
 
 - **Один администратор.** Нет self-service восстановления пароля: сброс делает
   админ. Мульти-админ и roles — в планах.
-- **SQLite, один процесс.** In-process таймеры, Web Push и Telegram не
-  масштабируются горизонтально; нет HA. Для больших нагрузок нужен внешний
-  планировщик и общая БД, что ломает текущую простоту.
+- **SQLite, один процесс.** In-process таймеры и Web Push не масштабируются
+  горизонтально; нет HA. Для больших нагрузок нужен внешний планировщик и общая
+  БД, что ломает текущую простоту.
 - **Chrome на iOS не ставит PWA** — только Safari → «На экран „Домой“».
 - **Bearer-токен в `localStorage`.** Просто для SPA и офлайн-старта, но требует
   строгой CSP; подробности — в [docs/security.md](security.md#хранение-токена).
@@ -192,7 +186,7 @@ push в main (после build)
 - Публикация образа не делает приложение публичным: пакет GHCR приватный, пока
   владелец не сменит видимость.
 - GitHub Pages остаётся непригодным для полного приложения: это только статика,
-  без API, SQLite, планировщика, Telegram и Web Push.
+  без API, SQLite, планировщика, Web Push.
 
 ## Правила расширения
 

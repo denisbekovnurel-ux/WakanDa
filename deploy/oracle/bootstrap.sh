@@ -33,7 +33,7 @@ if [[ -z "$ADMIN_PASS" ]]; then
   ADMIN_PASS="$(openssl rand -base64 32 | tr -d '/+=' | cut -c1-32)"
 fi
 
-# .env contains the admin password and the DuckDNS token is only used in cron.
+# .env contains only app secrets/settings. DuckDNS token is used only in cron.
 (
   umask 077
   cat > /opt/wakanda/.env <<EOF
@@ -41,11 +41,6 @@ WAKANDA_IMAGE=ghcr.io/denisbekovnurel-ux/wakanda:latest
 WAKANDA_ADMIN_PASS=$ADMIN_PASS
 WAKANDA_TRUST_PROXY=1
 WAKANDA_VAPID_SUBJECT=mailto:admin@$DOMAIN
-# Telegram: fill token + webhook secret, then restart. Webhook URL is below.
-# WAKANDA_TELEGRAM_BOT_TOKEN=
-# WAKANDA_TELEGRAM_BOT_USERNAME=
-# WAKANDA_TELEGRAM_WEBHOOK_URL=https://$DOMAIN/api/telegram/webhook
-# WAKANDA_TELEGRAM_WEBHOOK_SECRET=
 EOF
 )
 

@@ -73,8 +73,6 @@ describe('миграции на новой базе', () => {
       'user_state_history',
       'push_subscriptions',
       'push_log',
-      'telegram_links',
-      'telegram_link_codes',
       'reminders',
     ]) {
       expect(tables, `нет таблицы ${table}`).toContain(table);
@@ -165,7 +163,7 @@ describe('миграции на базе прошлой версии', () => {
     expect(service.connection.prepare('SELECT revision, data FROM user_state WHERE user_id = ?').get('u1')).toEqual({ revision: 0, data: '{"tasks":[]}' });
     expect(service.connection.prepare('SELECT device_id FROM push_subscriptions WHERE user_id = ?').get('u1')).toEqual({ device_id: null });
     expect(service.connection.prepare('SELECT username FROM users WHERE id = ?').get('u1')).toEqual({ username: 'alice' });
-    // Telegram-таблицы появляются и на старой базе: привязка — часть схемы.
+    // Таблицы миграции 5 тоже должны появиться на старой базе.
     const tables = (service.connection.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>).map((row) => row.name);
     expect(tables).toContain('telegram_links');
     expect(tables).toContain('telegram_link_codes');

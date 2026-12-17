@@ -4,7 +4,7 @@
 
 - `server/.env` — переменные самого Node/API при запуске без Docker.
 - `.env` в корне проекта — только подстановки для `docker compose` (в том числе
-  `WAKANDA_IMAGE`, пароль админа и Telegram-токены).
+  `WAKANDA_IMAGE` и пароль админа).
 
 Оба файла в `.gitignore`. Значения из корневого `.env` передаются в контейнер через
 `docker-compose.yml`.
@@ -83,12 +83,6 @@ echo "<PAT>" | docker login ghcr.io -u denisbekovnurel-ux --password-stdin
 | `VITE_RELEASE` | сборка фронта | — | Метка релиза в клиентских ошибках |
 | `WAKANDA_IMAGE` | корневой `.env` | `wakanda:latest` | Образ для `docker compose pull` |
 | `WAKANDA_SWAGGER` | `server/.env`, compose | включено | `0` — выключить `/api/docs` |
-| `WAKANDA_TELEGRAM_BOT_TOKEN` | `server/.env`, compose | — | Токен от @BotFather |
-| `WAKANDA_TELEGRAM_BOT_USERNAME` | `server/.env`, compose | из `getMe` | Имя бота для deep link |
-| `WAKANDA_TELEGRAM_WEBHOOK_URL` | `server/.env`, compose | — | Публичный HTTPS-адрес вебхука |
-| `WAKANDA_TELEGRAM_WEBHOOK_SECRET` | `server/.env`, compose | — | Секрет `X-Telegram-Bot-Api-Secret-Token` |
-
-Подробности Telegram-переменных — в [docs/telegram.md](telegram.md).
 
 ## Вход администратора
 

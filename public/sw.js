@@ -62,22 +62,27 @@ self.addEventListener('notificationclick', (event) => {
 // Web Push: уведомление приходит с сервера, даже когда вкладка (и приложение)
 // закрыты. Payload — JSON { title, body, url }.
 self.addEventListener('push', (event) => {
-  let payload = { title: 'WakanDa', body: 'Пора свериться с планом.', url: '/daily' };
+  let data = { title: 'WakanDa — время свериться', body: 'Пора отметить привычки за сегодня и закрыть день.', url: '/daily' };
   try {
-    if (event.data) payload = { ...payload, ...event.data.json() };
+    if (event.data) data = { ...data, ...event.data.json() };
   } catch {
     try {
-      if (event.data) payload.body = event.data.text();
+      if (event.data) data.body = event.data.text();
     } catch {
-      // тело уведомления могло быть без данных
+      // тело пуша пришло без текста
     }
   }
-  event.waitUntil(self.registration.showNotification(payload.title || 'WakanDa', {
-    body: payload.body || '',
+  const options = {
+    body: data.body || '',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
-    data: { url: payload.url || '/daily' },
-  }));
+    data: { url: data.url || '/daily' },
+    tag: data.tag || ('wakanda-reminder-' + (data.url || 'daily')),
+    renotify: true,
+    silent: false,
+    vibrate: [200, 100, 200, 100, 300],
+  };
+  event.waitUntil(self.registration.showNotification(data.title || 'WakanDa', options));
 });
 
 // Periodic Background Sync: напоминание может прийти, даже когда сайт закрыт

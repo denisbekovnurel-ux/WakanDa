@@ -11,6 +11,7 @@ import {
   toDateKey,
 } from '../../utils/calc';
 import { getBadges } from '../../utils/badges';
+import { BADGE_RANKS } from '../../utils/badgeCatalog';
 import { useAppStore } from '../../store/AppStore';
 import { ProgressRing } from '../ProgressRing/ProgressRing';
 import { createProgressCard, shareOrDownload } from '../../utils/shareCard';
@@ -207,7 +208,11 @@ export function StatsPage() {
       </div>
       <div className="stats-month-chart" role="img" aria-label={t('Доля выполненных привычек по дням: {month}', { month: monthLabel })}>
         {monthDays.map((day) => (
-          <div className="stats-month-col" key={day.key} title={`${day.key}: ${day.percent === null ? t('без привычек') : `${Math.round(day.percent * 100)}%`}`}>
+          <div
+            className={`stats-month-col${day.date.getDate() === 1 || day.date.getDate() % 5 === 0 ? ' is-tick' : ''}`}
+            key={day.key}
+            title={`${day.key}: ${day.percent === null ? t('без привычек') : `${Math.round(day.percent * 100)}%`}`}
+          >
             <span className="stats-month-bar" style={{ height: day.percent === null ? '4px' : `${Math.max(6, day.percent * 100)}%` }} data-empty={day.percent === null} />
             <small>{day.date.getDate()}</small>
           </div>
@@ -278,16 +283,32 @@ export function StatsPage() {
       )}
 
       <h3 className="stats-subtitle">{t('Награды')}</h3>
-      <ul className="badges-grid">
-        {badges.map((badge) => (
-          <li key={badge.id} className={`badge ${badge.unlocked ? 'badge--unlocked' : ''}`}>
-            <span className="badge-icon" aria-hidden="true">{badge.icon}</span>
-            <b>{t(badge.title)}</b>
-            <p>{t(badge.description)}</p>
-            <small>{badge.unlocked ? t('получено') : t(badge.progress)}</small>
-          </li>
-        ))}
-      </ul>
+      <div className="badge-groups">
+        {BADGE_RANKS.map((rank) => {
+          const group = badges
+            .filter((badge) => badge.rank === rank.id)
+            .sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
+          const earned = group.filter((badge) => badge.unlocked).length;
+          return (
+            <section className="badge-group" key={rank.id} aria-label={t(rank.ru)}>
+              <h4 className="badge-group-title">
+                <span aria-hidden="true">{rank.icon}</span> {t(rank.ru)}
+                <small>{earned}/{group.length}</small>
+              </h4>
+              <ul className="badges-grid">
+                {group.map((badge) => (
+                  <li key={badge.id} className={`badge ${badge.unlocked ? 'badge--unlocked' : ''}`}>
+                    <span className="badge-icon" aria-hidden="true">{badge.icon}</span>
+                    <b>{t(badge.title)} — {t(rank.ru)}</b>
+                    <p>{t(badge.description)}</p>
+                    <small>{badge.unlocked ? t('получено') : t(badge.progress)}</small>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     </section>
   );
 }

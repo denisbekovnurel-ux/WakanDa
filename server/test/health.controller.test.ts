@@ -5,7 +5,6 @@ import type { PushService } from '../src/push/push.service';
 
 const scheduler = {
   pushReady: true,
-  telegramReady: false,
   running: false,
   lastRunAt: null,
   lastSuccessAt: null,
