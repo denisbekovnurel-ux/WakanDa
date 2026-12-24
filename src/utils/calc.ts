@@ -219,6 +219,67 @@ export function getPercentDelta(currentPercent: number, previousPercent: number)
 }
 
 /**
+ * Еженедельная сводка: процент выполнения за последние 7 дней,
+ * лучшая и худшая привычка, сравнение с предыдущей неделей.
+ * history: { 'YYYY-MM-DD': 'done' | 'failed' | 'empty' }
+ * schedule: number[] (по умолчанию все дни недели)
+ * referenceDate: Date = now
+ */
+export function getWeekSummary(
+  history: Record<string, string>,
+  referenceDate: Date = new Date(),
+): { percent: number; bestHabit: { title: string; percent: number } | null; worstHabit: { title: string; percent: number } | null; delta: number } {
+  const today = new Date(referenceDate);
+  today.setHours(12, 0, 0, 0);
+  const weekStart = new Date(today);
+  weekStart.setDate(weekStart.getDate() - 6);
+  weekStart.setHours(12, 0, 0, 0);
+  const weekEnd = new Date(today);
+
+  let expected = 0;
+  let done = 0;
+  const weekDates: string[] = [];
+  let wd = new Date(weekStart);
+  while (wd <= weekEnd) {
+    weekDates.push(wd.toISOString().split('T')[0]);
+    wd.setDate(wd.getDate() + 1);
+  }
+
+  for (const key of weekDates) {
+    if (history[key] === 'done') done++;
+    expected++;
+  }
+  const percent = expected ? Math.round((done / expected) * 100) : 0;
+
+  // Лучшая и худшая привычка (для MVP возвращаем null,
+  // ик caller должен передать задачи для подсчета per-habit)
+  const bestHabit: { title: string; percent: number } | null = null;
+  const worstHabit: { title: string; percent: number } | null = null;
+
+  // Сравнение с предыдущей неделей
+  const prevWeekStart = new Date(weekStart);
+  prevWeekStart.setDate(prevWeekStart.getDate() - 7);
+  const prevWeekEnd = new Date(weekStart);
+  prevWeekEnd.setDate(prevWeekEnd.getDate() - 1);
+  let prevExpected = 0;
+  let prevDone = 0;
+  const prevWeekDates: string[] = [];
+  let pd = new Date(prevWeekStart);
+  while (pd <= prevWeekEnd) {
+    prevWeekDates.push(pd.toISOString().split('T')[0]);
+    pd.setDate(pd.getDate() + 1);
+  }
+  for (const key of prevWeekDates) {
+    if (history[key] === 'done') prevDone++;
+    prevExpected++;
+  }
+  const prevPercent = prevExpected ? Math.round((prevDone / prevExpected) * 100) : 0;
+  const delta = Math.round(percent) - Math.round(prevPercent);
+
+  return { percent, bestHabit, worstHabit, delta };
+}
+
+/**
  * Сводка по дням недели за всю историю: сколько раз каждая привычка должна была
  * выполняться и сколько раз выполнена. Используется, чтобы найти самый
  * продуктивный день недели.

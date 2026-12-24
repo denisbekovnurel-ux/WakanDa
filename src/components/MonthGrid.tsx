@@ -129,15 +129,36 @@ export function MonthGrid() {
                               ? t('пропуск')
                               : t('не отмечено');
                   const actionHint = interactive
-                    ? t('Клик — выполнено/снять, Delete — пропуск, удержание или правый клик — пропуск')
+                    ? t('Клик — выполнено/снять, Delete — пропуск, Shift+клик — пропуск с паузой')
                     : '';
                   const readableDate = formatDate(day, { day: 'numeric', month: 'long' });
+                  // Shift+клик — добавить паузу на 1 день (серия не сгорает)
+                  const onSkipClick = (event: React.MouseEvent) => {
+                    if (event.shiftKey && interactive) {
+                      const pauseFrom = dateKey;
+                      const pauseTo = dateKey;
+                      actions.pauseHabit(task.id, pauseFrom, pauseTo);
+                      notify(t('{date} ??????? ???????', { date: formatDate(day, { day: 'numeric', month: 'long' })}), { tone: 'info' });
+                      return;
+                    }
+                  };
                   return <button type="button" key={dateKey} disabled={!interactive}
+                    onClick={(event) => {
+                      if (event.shiftKey) {
+                        onSkipClick(event);
+                        return;
+                      }
+                      handleCellClick(task, dateKey, status);
+                    }}
                     className={`month-day-cell month-day-cell--${paused ? 'paused' : status} ${dateKey === todayKey ? 'is-today' : ''} ${!scheduled ? 'is-rest' : ''} ${future ? 'is-future' : ''} ${beforeCreation ? 'is-before-creation' : ''} ${interactive && status === STATUS.EMPTY ? 'is-empty' : ''}`}
-                    onClick={() => handleCellClick(task, dateKey, status)}
                     onKeyDown={(event) => {
-                      // Пропуск доступен и с клавиатуры, а не только долгим нажатием/правым кликом.
+                      // Пропуск доступен и с клавиатуры.
                       if (interactive && ['Delete', 'Backspace', 'f', 'F', 'к', 'К'].includes(event.key)) {
+                        event.preventDefault();
+                        markFailed(task, dateKey);
+                      }
+                      // Shift+Delete/Backspace — тоже пропуск с паузой
+                      if (interactive && event.shiftKey && ['Delete', 'Backspace'].includes(event.key)) {
                         event.preventDefault();
                         markFailed(task, dateKey);
                       }
